@@ -1,0 +1,57 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; background: #121826; color: #e5e7eb; }
+
+header {
+  display: flex; gap: 16px; align-items: center;
+  padding: 16px 24px; background: #0b1020; position: sticky; top: 0; z-index: 5;
+}
+header h1 { margin: 0; font-size: 22px; color: #818cf8; }
+#search { flex: 1; padding: 10px; border-radius: 8px; border: none; font-size: 16px; }
+
+button {
+  padding: 10px 16px; border: none; border-radius: 8px; cursor: pointer;
+  background: #4f46e5; color: white; font-size: 15px;
+}
+button:hover { background: #4338ca; }
+
+#genres { display: flex; gap: 8px; flex-wrap: wrap; padding: 16px 24px; }
+#genres button { background: #1f2937; padding: 6px 14px; }
+#genres button.active { background: #4f46e5; }
+
+#grid {
+  display: grid; gap: 20px; padding: 0 24px 40px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.card { background: #1f2937; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.cover {
+  height: 140px; position: relative; display: flex;
+  align-items: center; justify-content: center;
+  padding: 10px; text-align: center; font-weight: bold; font-size: 18px;
+}
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.info { padding: 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.info small { color: #9ca3af; }
+.info p { margin: 0; font-size: 14px; color: #d1d5db; flex: 1; }
+.row { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+.price { font-weight: bold; color: #34d399; }
+
+#cart {
+  position: fixed; right: 0; top: 0; height: 100%; width: 320px;
+  background: #0b1020; padding: 20px; padding-top: 80px;
+  box-shadow: -4px 0 14px rgba(0,0,0,.5); overflow-y: auto; z-index: 4;
+}
+#cart.hidden { display: none; }
+#cart ul { list-style: none; padding: 0; }
+#cart li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #1f2937; }
+#cart li button { background: #ef4444; padding: 2px 8px; }
+#cart input { width: 100%; padding: 10px; border-radius: 8px; border: none; margin-bottom: 10px; }
+#cart #checkout { width: 100%; }
+.total { font-weight: bold; }
+#message { color: #34d399; }
+
+
+.hidden { display: none !important; }
+#auth { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 24px; background: #0f172a; }
+#auth input { padding: 10px; border-radius: 8px; border: none; }
+#auth-message { color: #fca5a5; margin: 0; align-self: center; }
+.owned { color: #34d399; font-weight: bold; }
