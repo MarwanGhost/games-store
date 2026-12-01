@@ -142,14 +142,23 @@ app.post('/api/orders', (req, res) => {
   if (games.length === 0) return res.status(400).json({ error: 'Nothing new to buy' });
 
   const total = games.reduce((sum, g) => sum + g.price, 0);
-  const order = db.prepare('INSERT INTO orders (email, total) VALUES (?, ?)').run(user.email, total);
   const addItem = db.prepare('INSERT INTO order_items VALUES (?, ?, ?)');
   const addLib = db.prepare('INSERT OR IGNORE INTO library VALUES (?, ?)');
-  games.forEach((g) => {
-    addItem.run(order.lastInsertRowid, g.id, g.price);
-    addLib.run(user.id, g.id);
-  });
-  res.status(201).json({ orderId: Number(order.lastInsertRowid), total });
+
+  db.exec('BEGIN');
+  try {
+    const order = db.prepare('INSERT INTO orders (email, total) VALUES (?, ?)').run(user.email, total);
+    games.forEach((g) => {
+      addItem.run(order.lastInsertRowid, g.id, g.price);
+      addLib.run(user.id, g.id);
+    });
+    db.exec('COMMIT');
+    res.status(201).json({ orderId: Number(order.lastInsertRowid), total });
+  } catch (err) {
+    db.exec('ROLLBACK');
+    console.error('Checkout failed:', err);
+    res.status(500).json({ error: 'Checkout failed, please try again' });
+  }
 });
 
 app.listen(PORT, () => console.log(`Store running at http://localhost:${PORT}`));
