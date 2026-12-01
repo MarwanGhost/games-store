@@ -4,6 +4,7 @@ const searchEl = document.getElementById('search');
 const cartEl = document.getElementById('cart');
 const authEl = document.getElementById('auth');
 const cartItemsEl = document.getElementById('cart-items');
+const q = new URLSearchParams({ search: searchEl.value, genre: activeGenre, sort: sortEl.value });
 
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem('cart')) || []; } catch (e) { cart = []; }
@@ -181,3 +182,6 @@ document.getElementById('checkout').onclick = async () => {
   loadGenres();
   loadGames();
 })();
+
+
+sortEl.onchange = loadGames;
