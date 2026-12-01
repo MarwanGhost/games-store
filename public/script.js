@@ -13,12 +13,18 @@ let view = 'store';        // 'store' or 'library'
 let ownedIds = new Set();
 
 async function api(url, method = 'GET', body) {
-  const res = await fetch(url, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  return { ok: res.ok, data: await res.json() };
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    return { ok: res.ok, data };
+  } catch (e) {
+    return { ok: false, data: { error: 'Network error, is the server running?' } };
+  }
 }
 
 async function refreshUser() {
