@@ -40,7 +40,8 @@ function getUser(req) {
 
 function startSession(res, userId) {
   const token = crypto.randomBytes(32).toString('hex');
-  db.prepare('INSERT INTO sessions VALUES (?, ?)').run(token, userId);
+  db.prepare('INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)')
+    .run(token, userId, Date.now());
   res.setHeader('Set-Cookie', `token=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=604800`);
 }
 
@@ -132,6 +133,8 @@ app.get('/api/library', (req, res) => {
   ).all(user.id));
 });
 
+
+
 app.post('/api/orders', (req, res) => {
   const user = getUser(req);
   if (!user) return res.status(401).json({ error: 'Please login first' });
@@ -160,5 +163,16 @@ app.post('/api/orders', (req, res) => {
     res.status(500).json({ error: 'Checkout failed, please try again' });
   }
 });
+
+// Add created_at to old databases (ignore the error if it already exists)
+try { db.exec('ALTER TABLE sessions ADD COLUMN created_at INTEGER'); } catch (e) {}
+
+function cleanSessions() {
+  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  db.prepare('DELETE FROM sessions WHERE created_at IS NULL OR created_at < ?').run(weekAgo);
+}
+cleanSessions();
+setInterval(cleanSessions, 60 * 60 * 1000);
+
 
 app.listen(PORT, () => console.log(`Store running at http://localhost:${PORT}`));
