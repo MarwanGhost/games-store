@@ -4,8 +4,9 @@ const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 const db = new DatabaseSync(path.join(__dirname, 'store.db'));
+
 
 
 db.exec(`
