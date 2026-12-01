@@ -87,7 +87,7 @@ app.get('/api/genres', (req, res) => {
   res.json(db.prepare('SELECT DISTINCT genre FROM games ORDER BY genre').all());
 });
 
-// Checkout: total is calculated on the server, not trusted from the browser
+// Create a new account and log in
 app.post('/api/signup', (req, res) => {
   const email = (req.body.email || '').trim().toLowerCase();
   const password = req.body.password || '';
