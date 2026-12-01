@@ -152,7 +152,11 @@ document.getElementById('auth-btn').onclick = async () => {
 document.getElementById('store-btn').onclick = () => { view = 'store'; loadGames(); };
 document.getElementById('library-btn').onclick = () => { view = 'library'; loadGames(); };
 document.getElementById('cart-btn').onclick = () => cartEl.classList.toggle('hidden');
-searchEl.addEventListener('input', loadGames);
+let searchTimer;
+searchEl.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadGames, 300);
+});
 
 document.getElementById('checkout').onclick = async () => {
   const msg = document.getElementById('message');
