@@ -6,6 +6,7 @@ const authEl = document.getElementById('auth');
 const cartItemsEl = document.getElementById('cart-items');
 
 let cart = [];
+try { cart = JSON.parse(localStorage.getItem('cart')) || []; } catch (e) { cart = []; }
 let activeGenre = '';
 let user = null;
 let view = 'store';        // 'store' or 'library'
@@ -102,7 +103,9 @@ function addToCart(game) {
 }
 
 function renderCart() {
+  localStorage.setItem('cart', JSON.stringify(cart));
   document.getElementById('cart-count').textContent = cart.length;
+  
   cartItemsEl.innerHTML = '';
   cart.forEach((g) => {
     const li = document.createElement('li');
@@ -163,6 +166,7 @@ document.getElementById('checkout').onclick = async () => {
 };
 
 (async () => {
+  renderCart();
   await refreshUser();
   loadGenres();
   loadGames();
