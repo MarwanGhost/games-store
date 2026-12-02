@@ -57,3 +57,12 @@ button:hover { background: #4338ca; }
 .owned { color: #34d399; font-weight: bold; }
 
 #sort { margin: 0 24px 12px; padding: 8px; border-radius: 8px; border: none; }
+
+@media (max-width: 700px) {
+  header { flex-wrap: wrap; padding: 12px; gap: 8px; }
+  #search { order: 5; flex-basis: 100%; }
+  #cart { width: 100%; }
+  #genres, #auth { padding: 12px; }
+  #grid { padding: 0 12px 24px; }
+  #sort { margin: 0 12px 12px; }
+}
