@@ -4,7 +4,7 @@ const searchEl = document.getElementById('search');
 const cartEl = document.getElementById('cart');
 const authEl = document.getElementById('auth');
 const cartItemsEl = document.getElementById('cart-items');
-const q = new URLSearchParams({ search: searchEl.value, genre: activeGenre, sort: sortEl.value });
+const sortEl = document.getElementById('sort');
 
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem('cart')) || []; } catch (e) { cart = []; }
@@ -56,7 +56,7 @@ async function loadGames() {
     const q = searchEl.value.toLowerCase();
     games = games.filter((g) => g.title.toLowerCase().includes(q));
   } else {
-    const q = new URLSearchParams({ search: searchEl.value, genre: activeGenre });
+    const q = new URLSearchParams({ search: searchEl.value, genre: activeGenre, sort: sortEl.value });
     games = (await api('/api/games?' + q)).data;
   }
 
