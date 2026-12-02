@@ -70,16 +70,24 @@ if (db.prepare('SELECT COUNT(*) AS n FROM games').get().n === 0) {
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+
+
 // List games (optional ?search= and ?genre=)
 app.get('/api/games', (req, res) => {
-const orders = {
-  rating: 'rating DESC',
-  cheap: 'price ASC',
-  expensive: 'price DESC',
-  name: 'title ASC',
-};
-sql += ' ORDER BY ' + (orders[sort] || orders.rating);
-
+  const { search = '', genre = '', sort = 'rating' } = req.query;
+  let sql = 'SELECT * FROM games WHERE title LIKE ?';
+  const params = [`%${search}%`];
+  if (genre) {
+    sql += ' AND genre = ?';
+    params.push(genre);
+  }
+  const orders = {
+    rating: 'rating DESC',
+    cheap: 'price ASC',
+    expensive: 'price DESC',
+    name: 'title ASC',
+  };
+  sql += ' ORDER BY ' + (orders[sort] || orders.rating);
   res.json(db.prepare(sql).all(...params));
 });
 
