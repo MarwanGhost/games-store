@@ -1,46 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Game Store</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Store | Game Store</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap">
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <header>
-    <h1>GAME STORE</h1>
-    <input type="text" id="search" placeholder="Search games..." />
-    <button id="store-btn">Store</button>
-    <button id="library-btn" class="hidden">My Library</button>
-    <button id="auth-btn">Login</button>
-    <button id="cart-btn">Cart (<span id="cart-count">0</span>)</button>
-  </header>
-
-  <section id="auth" class="hidden">
-    <input type="email" id="auth-email" placeholder="Email" />
-    <input type="password" id="auth-password" placeholder="Password (6+ characters)" />
-    <button id="login-btn">Login</button>
-    <button id="signup-btn">Sign up</button>
-    <p id="auth-message"></p>
-  </section>
-
-  <nav id="genres"></nav>
-  <select id="sort">
-  <option value="rating">Top rated</option>
-  <option value="cheap">Price: low to high</option>
-  <option value="expensive">Price: high to low</option>
-  <option value="name">Name (A-Z)</option>
-</select>
-  <main id="grid"></main>
-
-  <aside id="cart" class="hidden">
-    <h2>Your cart</h2>
-    <ul id="cart-items"></ul>
-    <p class="total">Total: $<span id="cart-total">0.00</span></p>
-    <button id="checkout">Checkout</button>
-    <p id="message"></p>
-  </aside>
-
+<body data-page="index">
+  <header></header>
+  <main>
+    <h1>Store</h1>
+    <div class="filters">
+      <input id="search" type="search" placeholder="Search games" aria-label="Search games">
+      <select id="genre" aria-label="Genre"><option value="">All genres</option></select>
+      <select id="sort" aria-label="Sort"><option value="rating">Top rated</option><option value="cheap">Price: low to high</option><option value="expensive">Price: high to low</option><option value="name">Name (A-Z)</option></select>
+    </div>
+    <div id="grid" class="grid"></div>
+  </main>
   <script src="script.js"></script>
 </body>
 </html>
