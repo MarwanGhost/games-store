@@ -1,187 +1,146 @@
-const grid = document.getElementById('grid');
-const genresEl = document.getElementById('genres');
-const searchEl = document.getElementById('search');
-const cartEl = document.getElementById('cart');
-const authEl = document.getElementById('auth');
-const cartItemsEl = document.getElementById('cart-items');
-const sortEl = document.getElementById('sort');
-
+const $ = (s) => document.querySelector(s);
+const page = document.body.dataset.page;
 let cart = [];
-try { cart = JSON.parse(localStorage.getItem('cart')) || []; } catch (e) { cart = []; }
-let activeGenre = '';
+try { cart = JSON.parse(localStorage.getItem('cart')) || []; } catch (e) {}
 let user = null;
-let view = 'store';        // 'store' or 'library'
-let ownedIds = new Set();
+let owned = [];
 
-async function api(url, method = 'GET', body) {
+async function api(url, body) {
   try {
-    const res = await fetch(url, {
-      method,
+    const res = await fetch(url, body && {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: body ? JSON.stringify(body) : undefined,
+      body: JSON.stringify(body),
     });
-    let data = null;
-    try { data = await res.json(); } catch (e) {}
-    return { ok: res.ok, data };
+    return { ok: res.ok, data: await res.json() };
   } catch (e) {
-    return { ok: false, data: { error: 'Network error, is the server running?' } };
+    return { ok: false, data: { error: 'Cannot reach the server. Is it running?' } };
   }
 }
 
-async function refreshUser() {
-  user = (await api('/api/me')).data;
-  document.getElementById('auth-btn').textContent = user ? `Logout (${user.email})` : 'Login';
-  document.getElementById('library-btn').classList.toggle('hidden', !user);
-  ownedIds = new Set();
-  if (user) (await api('/api/library')).data.forEach((g) => ownedIds.add(g.id));
+// Create an element with a class and text
+function el(tag, className = '', text = '') {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
 }
 
-async function loadGenres() {
-  const genres = (await api('/api/genres')).data;
-  genresEl.innerHTML = '';
-  [{ genre: '' }, ...genres].forEach(({ genre }) => {
-    const b = document.createElement('button');
-    b.textContent = genre || 'All';
-    if (genre === activeGenre) b.classList.add('active');
-    b.onclick = () => { activeGenre = genre; loadGenres(); loadGames(); };
-    genresEl.appendChild(b);
-  });
-}
-
-async function loadGames() {
-  genresEl.classList.toggle('hidden', view === 'library');
-  let games;
-  if (view === 'library') {
-    games = (await api('/api/library')).data;
-    const q = searchEl.value.toLowerCase();
-    games = games.filter((g) => g.title.toLowerCase().includes(q));
-  } else {
-    const q = new URLSearchParams({ search: searchEl.value, genre: activeGenre, sort: sortEl.value });
-    games = (await api('/api/games?' + q)).data;
-  }
-
-  grid.innerHTML = '';
-  if (games.length === 0) grid.textContent = view === 'library' ? 'No games yet. Buy one from the store!' : 'No games found.';
-  games.forEach((g) => grid.appendChild(makeCard(g)));
-}
-
-function makeCard(g) {
-  const card = document.createElement('div');
-  card.className = 'card';
-
-  const cover = document.createElement('div');
-  cover.className = 'cover';
-  cover.style.background = g.color;
-  cover.textContent = g.title;
-  const img = document.createElement('img');
-  img.src = `/covers/${g.id}.jpg`;
-  img.alt = g.title;
-  img.onerror = () => img.remove();
-  cover.appendChild(img);
-
-  const info = document.createElement('div');
-  info.className = 'info';
-  info.innerHTML = `<strong></strong><small></small><p></p><div class="row"></div>`;
-  info.querySelector('strong').textContent = g.title;
-  info.querySelector('small').textContent = `${g.genre} • ${g.rating}/10`;
-  info.querySelector('p').textContent = g.description;
-
-  const row = info.querySelector('.row');
-  if (ownedIds.has(g.id)) {
-    row.innerHTML = '<span class="owned">In your library</span>';
-  } else {
-    const price = document.createElement('span');
-    price.className = 'price';
-    price.textContent = '$' + g.price.toFixed(2);
-    const btn = document.createElement('button');
-    btn.textContent = 'Add';
-    btn.onclick = () => addToCart(g);
-    row.append(price, btn);
-  }
-
-  card.append(cover, info);
-  return card;
-}
-
-function addToCart(game) {
-  if (cart.some((g) => g.id === game.id)) return;
-  cart.push(game);
-  renderCart();
-}
-
-function renderCart() {
+function saveCart() {
   localStorage.setItem('cart', JSON.stringify(cart));
-  document.getElementById('cart-count').textContent = cart.length;
-  
-  cartItemsEl.innerHTML = '';
-  cart.forEach((g) => {
-    const li = document.createElement('li');
-    const name = document.createElement('span');
-    name.textContent = `${g.title} - $${g.price.toFixed(2)}`;
-    const btn = document.createElement('button');
-    btn.textContent = 'x';
-    btn.onclick = () => { cart = cart.filter((c) => c.id !== g.id); renderCart(); };
-    li.append(name, btn);
-    cartItemsEl.appendChild(li);
-  });
-  document.getElementById('cart-total').textContent = cart.reduce((s, g) => s + g.price, 0).toFixed(2);
+  const count = $('#count');
+  if (count) count.textContent = cart.length;
 }
 
-async function submitAuth(path) {
-  const msg = document.getElementById('auth-message');
-  const { ok, data } = await api(path, 'POST', {
-    email: document.getElementById('auth-email').value,
-    password: document.getElementById('auth-password').value,
-  });
-  if (!ok) { msg.textContent = data.error; return; }
-  msg.textContent = '';
-  authEl.classList.add('hidden');
-  await refreshUser();
-  loadGames();
-}
-
-document.getElementById('login-btn').onclick = () => submitAuth('/api/login');
-document.getElementById('signup-btn').onclick = () => submitAuth('/api/signup');
-
-document.getElementById('auth-btn').onclick = async () => {
-  if (user) {
-    await api('/api/logout', 'POST');
+function header() {
+  const link = (name, href, text) => `<a href="${href}" class="${page === name ? 'active' : ''}">${text}</a>`;
+  $('header').innerHTML = '<a class="logo" href="index.html">Game Store</a>' +
+    link('index', 'index.html', 'Store') +
+    (user ? link('library', 'library.html', 'My library') : '') +
+    link('cart', 'cart.html', 'Cart (<span id="count"></span>)') +
+    (user ? '<a href="#" id="logout">Log out</a>' : link('login', 'login.html', 'Log in'));
+  if (user) $('#logout').onclick = async (e) => {
+    e.preventDefault();
+    await api('/api/logout', {});
     cart = [];
-    renderCart();
-    view = 'store';
-    await refreshUser();
-    loadGames();
+    saveCart();
+    location.href = 'index.html';
+  };
+  saveCart();
+}
+
+function card(game) {
+  const item = el('article', 'card');
+  const cover = el('div', 'cover', game.title);
+  cover.style.background = game.color;
+  const img = el('img');
+  img.src = `covers/${game.id}.png`;
+  img.alt = game.title;
+  img.onerror = () => img.remove();
+  cover.append(img);
+
+  const row = el('div', 'row');
+  if (owned.some((g) => g.id === game.id)) {
+    row.append(el('span', '', 'In your library'));
   } else {
-    authEl.classList.toggle('hidden');
+    const inCart = cart.some((g) => g.id === game.id);
+    const button = el('button', '', inCart ? 'In cart' : 'Add to cart');
+    button.onclick = () => {
+      if (cart.some((g) => g.id === game.id)) return;
+      cart.push(game);
+      saveCart();
+      button.textContent = 'In cart';
+    };
+    row.append(el('strong', '', '$' + game.price.toFixed(2)), button);
   }
-};
+  item.append(cover, el('strong', '', game.title), el('small', '', `${game.genre}, rated ${game.rating}/10`), row);
+  item.title = game.description;
+  return item;
+}
 
-document.getElementById('store-btn').onclick = () => { view = 'store'; loadGames(); };
-document.getElementById('library-btn').onclick = () => { view = 'library'; loadGames(); };
-document.getElementById('cart-btn').onclick = () => cartEl.classList.toggle('hidden');
-let searchTimer;
-searchEl.addEventListener('input', () => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(loadGames, 300);
-});
+function show(games, emptyText) {
+  $('#grid').replaceChildren(...games.map(card));
+  if (!games.length) $('#grid').textContent = emptyText;
+}
 
-document.getElementById('checkout').onclick = async () => {
-  const msg = document.getElementById('message');
-  const { ok, data } = await api('/api/orders', 'POST', { gameIds: cart.map((g) => g.id) });
-  if (!ok) { msg.textContent = data.error; return; }
-  msg.textContent = `Order #${data.orderId} placed! Total: $${data.total.toFixed(2)}`;
-  cart = [];
-  renderCart();
-  await refreshUser();
-  loadGames();
-};
+async function storePage() {
+  const genres = (await api('/api/genres')).data;
+  if (Array.isArray(genres)) genres.forEach(({ genre }) => $('#genre').add(new Option(genre, genre)));
+  const load = async () => {
+    const query = new URLSearchParams({ search: $('#search').value, genre: $('#genre').value, sort: $('#sort').value });
+    const { ok, data } = await api('/api/games?' + query);
+    show(ok ? data : [], ok ? 'No games match your search.' : data.error);
+  };
+  let timer;
+  $('#search').oninput = () => { clearTimeout(timer); timer = setTimeout(load, 300); };
+  $('#genre').onchange = $('#sort').onchange = load;
+  load();
+}
+
+function cartPage() {
+  const render = () => {
+    $('#items').replaceChildren(...cart.map((game) => {
+      const line = el('li');
+      const remove = el('button', 'plain', 'Remove');
+      remove.onclick = () => { cart = cart.filter((g) => g.id !== game.id); saveCart(); render(); };
+      line.append(el('span', '', `${game.title}, $${game.price.toFixed(2)}`), remove);
+      return line;
+    }));
+    if (!cart.length) $('#items').textContent = 'Your cart is empty. Add a game from the store.';
+    $('#total').textContent = cart.reduce((sum, g) => sum + g.price, 0).toFixed(2);
+  };
+  $('#checkout').onclick = async () => {
+    if (!user) { location.href = 'login.html'; return; }
+    const { ok, data } = await api('/api/orders', { gameIds: cart.map((g) => g.id) });
+    $('#message').textContent = ok ? `Order #${data.orderId} placed. The games are in your library.` : data.error;
+    if (ok) { cart = []; saveCart(); render(); }
+  };
+  render();
+}
+
+function loginPage() {
+  $('#auth').onsubmit = async (e) => {
+    e.preventDefault();
+    const { email, password } = e.target.elements;
+    const action = e.submitter?.value || 'login';
+    const { ok, data } = await api('/api/' + action, { email: email.value, password: password.value });
+    if (ok) location.href = 'index.html';
+    else $('#message').textContent = data.error;
+  };
+}
 
 (async () => {
-  renderCart();
-  await refreshUser();
-  loadGenres();
-  loadGames();
+  user = (await api('/api/me')).data;
+  if (user?.error) user = null;
+  if (user) {
+    const library = await api('/api/library');
+    if (library.ok) owned = library.data;
+    cart = cart.filter((g) => !owned.some((o) => o.id === g.id));
+  }
+  if (page === 'library' && !user) { location.href = 'login.html'; return; }
+  header();
+  if (page === 'index') storePage();
+  if (page === 'library') show(owned, 'No games yet. Buy one from the store.');
+  if (page === 'cart') cartPage();
+  if (page === 'login') loginPage();
 })();
-
-
-sortEl.onchange = loadGames;
