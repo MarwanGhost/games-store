@@ -1,4 +1,5 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
@@ -70,11 +71,24 @@ if (db.prepare('SELECT COUNT(*) AS n FROM games').get().n === 0) {
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Max 10 failed login/signup attempts per IP every 15 minutes
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  message: { error: 'Too many attempts, try again in 15 minutes' },
+});
+
+// Return the value only if it is a string, otherwise the fallback
+const text = (value, fallback = '') => (typeof value === 'string' ? value : fallback);
+
 
 
 // List games (optional ?search= and ?genre=)
 app.get('/api/games', (req, res) => {
-  const { search = '', genre = '', sort = 'rating' } = req.query;
+  const search = text(req.query.search);
+  const genre = text(req.query.genre);
+  const sort = text(req.query.sort, 'rating');
   let sql = 'SELECT * FROM games WHERE title LIKE ?';
   const params = [`%${search}%`];
   if (genre) {
@@ -87,7 +101,7 @@ app.get('/api/games', (req, res) => {
     expensive: 'price DESC',
     name: 'title ASC',
   };
-  sql += ' ORDER BY ' + (orders[sort] || orders.rating);
+  sql += ' ORDER BY ' + (Object.hasOwn(orders, sort) ? orders[sort] : orders.rating);
   res.json(db.prepare(sql).all(...params));
 });
 
@@ -97,9 +111,9 @@ app.get('/api/genres', (req, res) => {
 });
 
 // Create a new account and log in
-app.post('/api/signup', (req, res) => {
-  const email = (req.body.email || '').trim().toLowerCase();
-  const password = req.body.password || '';
+app.post('/api/signup', authLimiter, (req, res) => {
+  const email = text(req.body.email).trim().toLowerCase();
+  const password = text(req.body.password);
   if (!email.includes('@') || password.length < 6) {
     return res.status(400).json({ error: 'Valid email and a password of 6+ characters required' });
   }
@@ -113,9 +127,9 @@ app.post('/api/signup', (req, res) => {
   res.status(201).json({ email });
 });
 
-app.post('/api/login', (req, res) => {
-  const email = (req.body.email || '').trim().toLowerCase();
-  const password = req.body.password || '';
+app.post('/api/login', authLimiter, (req, res) => {
+  const email = text(req.body.email).trim().toLowerCase();
+  const password = text(req.body.password);
   const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
   const bad = () => res.status(401).json({ error: 'Wrong email or password' });
   if (!user) return bad();
@@ -183,5 +197,12 @@ function cleanSessions() {
 cleanSessions();
 setInterval(cleanSessions, 60 * 60 * 1000);
 
+
+// Log the real error on the server, send only a short message to the client
+app.use((err, req, res, next) => {
+  console.error(err);
+  const status = err.status || 500;
+  res.status(status).json({ error: status < 500 ? 'Invalid request' : 'Something went wrong' });
+});
 
 app.listen(PORT, () => console.log(`Store running at http://localhost:${PORT}`));
