@@ -13,14 +13,6 @@ A small Steam-style game store built as a university project with Node.js, Expre
 ## Requirements
 Node.js 22.13 or newer
 
-## Run it
-```bash
-cd games-store
-npm install
-npm start
-```
-Then open http://localhost:3000
-
 ## Game covers
 Put PNG images in `games-store/public/covers/`, named by game ID (`1.png` to `12.png`).
 A portrait size of 600 x 900 works best. Cover art belongs to the respective publishers.
